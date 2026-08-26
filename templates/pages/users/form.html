@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · ProDent{% endblock %}
+
+{% block content %}
+  <!--
+    Crear/editar usuario como modal: <dialog> nativo (se centra y oscurece
+    el fondo solo, sin CSS de posicionamiento manual). Se abre vía JS al
+    cargar la página (ver initFormModal en base.html) — vistas, URLs y
+    validación del formulario NO cambiaron, solo la presentación visual.
+
+    Ajustes de estándares UI/UX de diálogos modales (WAI-ARIA Dialog
+    Pattern):
+      - role="dialog" + aria-modal="true" + aria-labelledby: aunque
+        <dialog> mostrado con showModal() ya los implica, se declaran
+        explícitos por claridad/compatibilidad.
+      - autofocus en el primer campo real (no en el botón de cerrar, que
+        es lo primero en el DOM) — se define en users/forms.py.
+      - Botones del pie en orden y alineación estándar de la web:
+        "Cancelar" (secundario) a la izquierda, acción primaria
+        ("Guardar") a la derecha, grupo alineado a la derecha.
+      - Campos obligatorios marcados con *, con su leyenda arriba del
+        separador del pie (no metida junto a los botones).
+
+    Formulario en una sola columna (estándar de UI/UX: se completa más
+    rápido y con menos errores que repartir campos en varias columnas —
+    el ojo solo tiene que seguir una línea vertical). La única excepción
+    es Contraseña/Confirmar, que se mantienen lado a lado a pedido del
+    usuario. El modal se angostó (max-w-lg, antes max-w-2xl) porque una
+    columna ancha estirada se lee peor que una angosta.
+
+    Campos agrupados por concepto (Cuenta / Datos personales /
+    Contraseña o Estado / Roles), cada grupo con su propio título en
+    mayúsculas pequeñas — mismo estilo ya usado para "Principal" en el
+    sidebar y los encabezados de tabla, no uno nuevo — separado del
+    siguiente grupo por una línea (border-t), en vez de una sola lista
+    plana de campos sin relación visual entre sí.
+  -->
+  <dialog
+    id="user-form-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="user-form-modal-title"
+    class="w-full max-w-lg rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-prodent-navy/60"
+  >
+    <div class="flex items-center justify-between border-b border-black/5 px-6 py-4">
+      <h1 id="user-form-modal-title" class="text-lg font-semibold text-prodent-navy">{{ title }}</h1>
+      <a
+        href="{% url 'users:list' %}"
+        class="rounded-lg p-1.5 text-prodent-navy/50 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+        aria-label="Cerrar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </a>
+    </div>
+
+    <form method="post" class="max-h-[calc(100vh-12rem)] space-y-6 overflow-y-auto p-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-prodent-red/30 bg-prodent-red/10 p-3 text-sm text-prodent-red">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <!-- Cuenta -->
+      <div class="space-y-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Cuenta</p>
+
+        <div>
+          <label for="{{ form.username.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Usuario{% if form.username.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.username }}
+          {% if form.username.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.username.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.email.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Correo electrónico{% if form.email.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.email }}
+          {% if form.email.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.email.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <!-- Datos personales -->
+      <div class="space-y-4 border-t border-black/5 pt-6">
+        <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Datos personales</p>
+
+        <div>
+          <label for="{{ form.first_name.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Nombre{% if form.first_name.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.first_name.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.last_name.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Apellido{% if form.last_name.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.last_name.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.title.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Título{% if form.title.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.title }}
+          {% if form.title.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.title.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.job_title.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Profesión o cargo{% if form.job_title.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+          {{ form.job_title }}
+          {% if form.job_title.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.job_title.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      {% if is_create %}
+        <!-- Contraseña: única excepción a una columna, a pedido del usuario -->
+        <div class="space-y-4 border-t border-black/5 pt-6">
+          <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Contraseña</p>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              {# UserCreationForm de Django 5.1 declara password1/password2 con required=False a nivel de Field #}
+              {# (valida "obligatorio" a mano en su propio clean()), así que acá se marca el asterisco a mano también. #}
+              <label for="{{ form.password1.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Contraseña <span class="text-prodent-red">*</span></label>
+              <div class="relative">
+                {{ form.password1 }}
+                <button type="button" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 flex items-center px-3 text-prodent-gray transition hover:text-prodent-navy" aria-label="Mostrar contraseña">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="icon-show h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12S5.5 5.5 12 5.5 21.75 12 21.75 12 18.5 18.5 12 18.5 2.25 12 2.25 12Z" /><circle cx="12" cy="12" r="2.75" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="icon-hide hidden h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12S5.5 5.5 12 5.5 21.75 12 21.75 12 18.5 18.5 12 18.5 2.25 12 2.25 12Z" /><circle cx="12" cy="12" r="2.75" /><path stroke-linecap="round" d="M3 3l18 18" /></svg>
+                </button>
+              </div>
+              {% if form.password1.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.password1.errors|striptags }}</p>{% endif %}
+            </div>
+            <div>
+              <label for="{{ form.password2.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Confirmar contraseña <span class="text-prodent-red">*</span></label>
+              <div class="relative">
+                {{ form.password2 }}
+                <button type="button" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 flex items-center px-3 text-prodent-gray transition hover:text-prodent-navy" aria-label="Mostrar contraseña">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="icon-show h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12S5.5 5.5 12 5.5 21.75 12 21.75 12 18.5 18.5 12 18.5 2.25 12 2.25 12Z" /><circle cx="12" cy="12" r="2.75" /></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="icon-hide hidden h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12S5.5 5.5 12 5.5 21.75 12 21.75 12 18.5 18.5 12 18.5 2.25 12 2.25 12Z" /><circle cx="12" cy="12" r="2.75" /><path stroke-linecap="round" d="M3 3l18 18" /></svg>
+                </button>
+              </div>
+              {% if form.password2.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.password2.errors|striptags }}</p>{% endif %}
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <!-- Estado -->
+        <div class="space-y-3 border-t border-black/5 pt-6">
+          <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Estado</p>
+          <div class="flex items-center gap-2">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" class="text-sm font-medium text-prodent-navy">Usuario activo</label>
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Roles -->
+      <div class="space-y-3 border-t border-black/5 pt-6">
+        <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Roles</p>
+        {% if form.roles.field.queryset.exists %}
+          <div class="flex flex-wrap gap-x-6 gap-y-2 rounded-lg border border-black/10 bg-prodent-background p-4">
+            {% for checkbox in form.roles %}
+              <label class="flex items-center gap-2 text-sm text-prodent-navy">
+                {{ checkbox.tag }}
+                {{ checkbox.choice_label }}
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="rounded-lg border border-dashed border-black/10 p-4 text-sm text-prodent-gray">
+            Todavía no hay roles creados. <a href="{% url 'users:role_create' %}" class="font-medium text-prodent-blue hover:underline">Crear el primer rol</a>.
+          </p>
+        {% endif %}
+      </div>
+
+      <p class="text-center text-xs text-prodent-gray"><span class="text-prodent-red">*</span> Campos obligatorios</p>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/5 pt-5">
+        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+          Guardar
+        </button>
+        <a href="{% url 'users:list' %}" class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  initFormModal('user-form-modal', "{% url 'users:list' %}");
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% comment %}
+Componente: alert.html
+
+Renderiza los mensajes de django.contrib.messages (success, error,
+warning, info) con la paleta ProDent. Se incluye una sola vez en
+base.html, al inicio de <main>, así cualquier vista que use
+`messages.success(...)` / `messages.error(...)` los ve automáticamente
+sin tener que repetir este bloque en cada página.
+{% endcomment %}
+{% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+      <div
+        class="flex items-start gap-3 rounded-lg border px-4 py-3 text-sm
+          {% if message.tags == 'success' %}border-emerald-200 bg-prodent-secondary-light/50 text-emerald-900
+          {% elif message.tags == 'error' %}border-prodent-red/30 bg-prodent-red/10 text-prodent-red
+          {% elif message.tags == 'warning' %}border-prodent-gold/40 bg-prodent-gold/10 text-prodent-gold
+          {% else %}border-prodent-blue/30 bg-prodent-hover text-prodent-blue{% endif %}"
+        role="alert"
+      >
+        {% if message.tags == 'success' %}
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 h-4 w-4 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+        {% elif message.tags == 'error' %}
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 h-4 w-4 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        {% else %}
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 h-4 w-4 shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M12 3l9 16.5H3L12 3Z" /></svg>
+        {% endif %}
+        <span class="flex-1">{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

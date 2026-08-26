@@ -1,0 +1,277 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>{% block title %}ProDent · Panel de gestión{% endblock %}</title>
+
+<!--
+  base.html — plantilla maestra de ProDent.
+
+  Todo el texto de cara al público va en español (labels, botones, nombres
+  de sección, mensajes), tal como el resto del sitio.
+
+  Dirección visual: header superior + sidebar de escritorio (≥1024px) +
+  menú inferior en tablet/móvil (<1024px). Ver frontend.md para las reglas
+  de identidad visual completas.
+
+  Tailwind se sigue cargando vía CDN (sin build pipeline todavía). Cuando
+  el agente `docker` incorpore el servicio de build de Tailwind descrito en
+  docker.md, este bloque debe reemplazarse por un <link> a un CSS
+  compilado y la paleta debe moverse a tailwind.config.js.
+-->
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bodoni+Moda:ital,wght@0,500;0,600;0,700&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          // Solo para el wordmark "PrOdent" (ver components/navbar.html).
+          brand: ['"Bodoni Moda"', 'ui-serif', 'Georgia', 'serif'],
+        },
+        colors: {
+          'prodent-navy': '#002347',
+          'prodent-gold': '#C6A66C',
+          'prodent-blue': '#2781B8',
+          'prodent-red': '#D84B4B',
+          'prodent-gray': '#9E9E9E',
+          'prodent-secondary-light': '#D8F4B4',
+          'prodent-background': '#F5F5F5',
+          'prodent-hover': '#E1F5FE',
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  html { scroll-behavior: smooth; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #9E9E9E; border-radius: 9999px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+  /* Sidebar colapsable (solo desktop). El ancho ya transiciona vía la
+     utilidad `transition-[width]` de Tailwind; lo que faltaba era que el
+     TEXTO acompañara esa transición en vez de desaparecer de golpe con
+     `display:none` (display no se puede animar). Acá `max-width` sí es
+     directamente animable porque el valor final es 0, no "auto" — no
+     hace falta la técnica de grid-template-rows que usamos en el
+     acordeón de Configuración. */
+  #sidebar { transition: width 300ms ease-in-out; }
+  #sidebar.is-collapsed { width: 5.25rem; }
+
+  .sidebar-label,
+  .sidebar-section-title {
+    display: inline-block;
+    max-width: 12rem;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: middle;
+    opacity: 1;
+    transition: max-width 300ms ease-in-out, opacity 200ms ease-in-out;
+  }
+  #sidebar.is-collapsed .sidebar-label,
+  #sidebar.is-collapsed .sidebar-section-title {
+    max-width: 0;
+    opacity: 0;
+  }
+
+  /* Contenido secundario que sí se sigue ocultando de golpe al colapsar
+     (la tarjeta de perfil y el submenú/flecha de Configuración): no es
+     texto de un ítem de menú, y animarlo arriesga que se desborde fuera
+     del sidebar angosto (5.25rem) mientras encoge. */
+  #sidebar.is-collapsed .sidebar-profile-info,
+  #sidebar.is-collapsed .sidebar-collapse-hide {
+    display: none;
+  }
+
+  #sidebar.is-collapsed .sidebar-item { justify-content: center; }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-prodent-background font-sans text-prodent-navy antialiased">
+
+  <div class="flex min-h-screen flex-col">
+
+    {% include "components/navbar.html" %}
+
+    <div class="flex flex-1">
+      {% include "components/sidebar.html" %}
+
+      <main class="min-w-0 flex-1 space-y-6 px-4 pb-28 pt-6 sm:px-6 lg:pb-8 lg:px-8">
+        {% include "components/alert.html" %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    {% include "components/bottom_nav.html" %}
+  </div>
+
+  <!--
+    Diálogo de confirmación reutilizable (reemplaza al confirm() nativo
+    del navegador, que no sigue el diseño de ProDent). Una sola instancia
+    en base.html; cualquier página lo dispara con confirmAction(...) (ver
+    el <script> de abajo) — título, mensaje, texto del botón e ícono se
+    completan en JS antes de abrirlo con showModal().
+  -->
+  <dialog
+    id="confirmation-modal"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirmation-modal-title"
+    aria-describedby="confirmation-modal-message"
+    class="w-full max-w-sm rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-prodent-navy/60"
+  >
+    <div class="px-6 pb-2 pt-6 text-center">
+      <div id="confirmation-modal-icon" class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full"></div>
+      <h2 id="confirmation-modal-title" class="text-base font-semibold text-prodent-navy"></h2>
+      <p id="confirmation-modal-message" class="mt-1.5 text-sm text-prodent-gray"></p>
+    </div>
+    <div class="flex items-center gap-2.5 px-6 pb-6 pt-4">
+      <button
+        type="button"
+        id="confirmation-modal-confirm"
+        class="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      ></button>
+      <button
+        type="button"
+        onclick="document.getElementById('confirmation-modal').close()"
+        class="flex-1 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue"
+      >
+        Cancelar
+      </button>
+    </div>
+  </dialog>
+
+  <script>
+    function toggleSidebarCollapse() {
+      document.getElementById('sidebar').classList.toggle('is-collapsed');
+    }
+
+    // Acordeón del grupo "Configuración" del sidebar (ver
+    // components/sidebar.html). Solo alterna clases; la animación de alto
+    // la hace CSS vía `grid-template-rows` (0fr ↔ 1fr), no JS.
+    function toggleConfigMenu(button) {
+      var expanded = button.getAttribute('aria-expanded') === 'true';
+      var panel = document.getElementById(button.getAttribute('aria-controls'));
+      var chevron = button.querySelector('.config-chevron');
+
+      button.setAttribute('aria-expanded', String(!expanded));
+      if (panel) {
+        panel.classList.toggle('grid-rows-[0fr]', expanded);
+        panel.classList.toggle('grid-rows-[1fr]', !expanded);
+      }
+      if (chevron) {
+        chevron.classList.toggle('rotate-180', !expanded);
+      }
+    }
+
+    // Páginas de formulario (crear/editar) que se presentan como modal:
+    // abre el <dialog> nativo apenas carga la página, cierra al hacer
+    // click fuera (sobre el ::backdrop) y, al cerrarse por cualquier vía
+    // que no sea navegar (ESC o click afuera), vuelve al listado — así
+    // nunca queda al usuario "atrapado" en una página con el modal
+    // cerrado y el fondo vacío.
+    function initFormModal(dialogId, returnUrl) {
+      var dialog = document.getElementById(dialogId);
+      if (!dialog) return;
+
+      dialog.showModal();
+
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+
+      dialog.addEventListener('close', function () {
+        window.location.href = returnUrl;
+      });
+    }
+
+    // "Seleccionar todo" por área en el formulario de Rol (ver
+    // pages/users/role_form.html): marca/desmarca todas las casillas de
+    // permisos dentro del contenedor de esa área.
+    function toggleAreaPermissions(masterCheckbox, containerId) {
+      var container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox) {
+        checkbox.checked = masterCheckbox.checked;
+      });
+    }
+
+    // Diálogo de confirmación con el diseño de ProDent (ver el <dialog
+    // id="confirmation-modal"> más arriba), para usar en vez de
+    // window.confirm() antes de una acción sensible (desactivar un
+    // usuario, eliminar un rol, etc.).
+    //
+    // Uso: en el botón que dispara la acción,
+    //   <button type="button" onclick="confirmAction(this.form, {
+    //     title: '¿Desactivar a jperez?',
+    //     message: 'No podrá iniciar sesión hasta que lo actives de nuevo.',
+    //     confirmText: 'Desactivar',
+    //     variant: 'danger', // o 'success' (por defecto)
+    //   })">...</button>
+    // El botón debe vivir dentro del <form> que se va a enviar — se
+    // referencia como `this.form`, sin necesidad de darle un id al form.
+    var CONFIRMATION_ICONS = {
+      danger: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /></svg>',
+      success: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>',
+    };
+
+    function confirmAction(form, options) {
+      var dialog = document.getElementById('confirmation-modal');
+      var confirmButton = document.getElementById('confirmation-modal-confirm');
+      var icon = document.getElementById('confirmation-modal-icon');
+      var isDanger = options.variant === 'danger';
+
+      document.getElementById('confirmation-modal-title').textContent = options.title || '¿Confirmar acción?';
+      document.getElementById('confirmation-modal-message').textContent = options.message || '';
+
+      icon.className = 'mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full ' + (isDanger ? 'bg-prodent-red/10 text-prodent-red' : 'bg-prodent-hover text-prodent-blue');
+      icon.innerHTML = isDanger ? CONFIRMATION_ICONS.danger : CONFIRMATION_ICONS.success;
+
+      confirmButton.textContent = options.confirmText || 'Confirmar';
+      confirmButton.className = 'flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 '
+        + (isDanger
+          ? 'bg-prodent-red hover:bg-prodent-red/90 focus-visible:ring-prodent-red active:bg-prodent-red/80'
+          : 'bg-prodent-navy hover:bg-prodent-navy/90 focus-visible:ring-prodent-blue active:bg-prodent-navy/80');
+
+      confirmButton.onclick = function () {
+        dialog.close();
+        form.submit();
+      };
+
+      dialog.showModal();
+    }
+
+    (function () {
+      var confirmationModal = document.getElementById('confirmation-modal');
+      confirmationModal.addEventListener('click', function (event) {
+        if (event.target === confirmationModal) confirmationModal.close();
+      });
+    })();
+
+    // Mostrar/ocultar contraseña (ver pages/users/form.html): el botón
+    // vive justo después del <input> en el DOM.
+    function togglePasswordVisibility(button) {
+      var input = button.previousElementSibling;
+      if (!input) return;
+      var wasHidden = input.type === 'password';
+      input.type = wasHidden ? 'text' : 'password';
+      button.querySelector('.icon-show').classList.toggle('hidden', wasHidden);
+      button.querySelector('.icon-hide').classList.toggle('hidden', !wasHidden);
+      button.setAttribute('aria-label', wasHidden ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    }
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Citas · ProDent{% endblock %}
+
+{% block content %}
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold text-prodent-navy sm:text-3xl">Citas</h1>
+      <p class="mt-1 text-sm text-prodent-gray">Agenda del día: {{ day_label }}, {{ selected_date|date:"j \d\e F \d\e Y" }}.</p>
+    </div>
+    <div class="shrink-0">
+      <a href="{% url 'appointment_create' %}?date={{ selected_date|date:'Y-m-d' }}" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        Nueva cita
+      </a>
+    </div>
+  </div>
+
+  <!-- Navegación de fecha: flechas día anterior/siguiente + selector directo -->
+  <div class="flex items-center justify-between gap-3 rounded-xl border border-black/5 bg-white p-3">
+    <a
+      href="?date={{ previous_date|date:'Y-m-d' }}"
+      class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+      aria-label="Día anterior"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+      <span class="hidden sm:inline">Anterior</span>
+    </a>
+
+    <form method="get" class="flex items-center gap-2">
+      <input
+        type="date"
+        name="date"
+        value="{{ selected_date|date:'Y-m-d' }}"
+        onchange="this.form.submit()"
+        class="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-prodent-navy focus:border-prodent-blue focus:outline-none focus:ring-2 focus:ring-prodent-blue/30"
+      >
+    </form>
+
+    <a
+      href="?date={{ next_date|date:'Y-m-d' }}"
+      class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+      aria-label="Día siguiente"
+    >
+      <span class="hidden sm:inline">Siguiente</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+    </a>
+  </div>
+
+  <div class="rounded-xl border border-black/5 bg-white">
+    {% if is_closed %}
+      <div class="flex flex-col items-center gap-2 px-5 py-14 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-8 w-8 text-prodent-gray"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+        <p class="text-sm font-medium text-prodent-navy">La clínica no atiende este día</p>
+        <a href="{% url 'schedule_list' %}" class="text-xs font-medium text-prodent-blue hover:underline">Ver horarios de atención</a>
+      </div>
+    {% else %}
+      <div class="divide-y divide-black/5">
+        {% for row in rows %}
+          {% if row.booked %}
+            <div class="flex items-center gap-4 px-5 py-3">
+              <span class="w-32 shrink-0 text-sm font-semibold text-prodent-navy">{{ row.start_time|time:"g:i A" }} – {{ row.end_time|time:"g:i A" }}</span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-prodent-navy">{{ row.patient_name }}</p>
+                <p class="truncate text-xs text-prodent-gray">{{ row.reason }}</p>
+              </div>
+              {% include "components/badge.html" with status=row.status %}
+              <a
+                href="{% url 'appointment_edit' row.appointment_id %}"
+                class="shrink-0 rounded-lg p-2 text-prodent-blue transition hover:bg-prodent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+                aria-label="Editar cita de {{ row.patient_name }}"
+                title="Editar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+              </a>
+            </div>
+          {% elif row.is_lunch %}
+            <div class="flex items-center gap-4 bg-prodent-background/60 px-5 py-2.5">
+              <span class="w-32 shrink-0 text-sm font-medium text-prodent-navy">{{ row.start_time|time:"g:i A" }} – {{ row.end_time|time:"g:i A" }}</span>
+              <p class="flex-1 text-sm text-prodent-gray">Almuerzo</p>
+            </div>
+          {% else %}
+            <div class="flex items-center gap-4 px-5 py-2.5">
+              <span class="w-32 shrink-0 text-sm text-prodent-gray">{{ row.start_time|time:"g:i A" }}</span>
+              <p class="flex-1 text-sm text-prodent-gray">Disponible</p>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

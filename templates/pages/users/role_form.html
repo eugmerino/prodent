@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · ProDent{% endblock %}
+
+{% block content %}
+  <!--
+    Crear/editar rol como modal: mismo tratamiento que
+    pages/users/form.html — ver ese archivo para el detalle de por qué
+    (<dialog> nativo + initFormModal en base.html). Vistas, URLs y
+    validación del formulario NO cambiaron.
+
+    Mismo estándar UI/UX de diálogos modales aplicado al modal de Usuario:
+    role="dialog" + aria-modal + aria-labelledby, autofocus en el primer
+    campo real (ver RoleForm.__init__), botones "Cancelar" (izquierda) /
+    "Guardar" (derecha, primario) y asterisco + leyenda en campos
+    obligatorios.
+  -->
+  <dialog
+    id="role-form-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="role-form-modal-title"
+    class="w-full max-w-3xl rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-prodent-navy/60"
+  >
+    <div class="flex items-center justify-between border-b border-black/5 px-6 py-4">
+      <h1 id="role-form-modal-title" class="text-lg font-semibold text-prodent-navy">{{ title }}</h1>
+      <a
+        href="{% url 'users:role_list' %}"
+        class="rounded-lg p-1.5 text-prodent-navy/50 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+        aria-label="Cerrar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </a>
+    </div>
+
+    <form method="post" class="max-h-[calc(100vh-12rem)] space-y-6 overflow-y-auto p-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-prodent-red/30 bg-prodent-red/10 p-3 text-sm text-prodent-red">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="max-w-sm">
+        <label for="{{ form.name.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Nombre del rol{% if form.name.field.required %} <span class="text-prodent-red">*</span>{% endif %}</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.name.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div>
+        <p class="mb-2 block text-sm font-medium text-prodent-navy">Permisos</p>
+        <p class="mb-3 text-xs text-prodent-gray">Agrupados por área del sistema. Un usuario con este rol podrá hacer todo lo que marques aquí.</p>
+
+        <div class="max-h-80 space-y-4 overflow-y-auto rounded-lg border border-black/10 bg-prodent-background p-4">
+          {% for area in permission_groups %}
+            <div>
+              <div class="mb-1.5 flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">{{ area.name }}</p>
+                <label class="flex shrink-0 items-center gap-1.5 text-xs font-medium text-prodent-blue">
+                  <input
+                    type="checkbox"
+                    onchange="toggleAreaPermissions(this, 'permissions-{{ area.slug }}')"
+                    {% if area.all_checked %}checked{% endif %}
+                    class="h-3.5 w-3.5 rounded border-black/20 text-prodent-blue focus:ring-prodent-blue/40"
+                  >
+                  Seleccionar todo
+                </label>
+              </div>
+              <div id="permissions-{{ area.slug }}" class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {% for permission in area.permissions %}
+                  <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-prodent-navy transition hover:bg-white">
+                    <input
+                      type="checkbox"
+                      name="permissions"
+                      value="{{ permission.id }}"
+                      {% if permission.checked %}checked{% endif %}
+                      class="h-4 w-4 rounded border-black/20 text-prodent-blue focus:ring-prodent-blue/40"
+                    >
+                    {{ permission.label }}
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-prodent-gray"><span class="text-prodent-red">*</span> Campos obligatorios</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/5 pt-5">
+        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+          Guardar
+        </button>
+        <a href="{% url 'users:role_list' %}" class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  initFormModal('role-form-modal', "{% url 'users:role_list' %}");
+</script>
+{% endblock %}

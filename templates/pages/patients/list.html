@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Pacientes · ProDent{% endblock %}
+
+{% block content %}
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold text-prodent-navy sm:text-3xl">Pacientes</h1>
+      <p class="mt-1 text-sm text-prodent-gray">Busca un paciente por nombre o apellido para ver su información.</p>
+    </div>
+    <div class="shrink-0">
+      <a href="{% url 'patient_create' %}" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        Nuevo paciente
+      </a>
+    </div>
+  </div>
+
+  <form method="get" class="max-w-md">
+    <label class="relative block">
+      <span class="sr-only">Buscar paciente</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-prodent-gray"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.2-3.2" /></svg>
+      <input
+        type="search"
+        name="q"
+        value="{{ query }}"
+        autofocus
+        placeholder="Buscar por nombre o apellido…"
+        class="w-full rounded-lg border border-black/10 bg-white py-2.5 pl-10 pr-4 text-sm text-prodent-navy placeholder:text-prodent-gray focus:border-prodent-blue focus:outline-none focus:ring-2 focus:ring-prodent-blue/30"
+      >
+    </label>
+  </form>
+
+  <div class="rounded-xl border border-black/5 bg-white">
+    {% if patients %}
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[520px] text-left text-sm">
+          <thead>
+            <tr class="text-xs uppercase tracking-wide text-prodent-gray">
+              <th scope="col" class="px-5 py-3 font-medium">Nombres</th>
+              <th scope="col" class="px-5 py-3 font-medium">Apellidos</th>
+              <th scope="col" class="px-5 py-3 font-medium">Edad</th>
+              <th scope="col" class="px-5 py-3 font-medium">Teléfono</th>
+              <th scope="col" class="px-5 py-3 font-medium text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/5">
+            {% for patient in patients %}
+            <tr class="transition hover:bg-prodent-hover/40">
+              <td class="px-5 py-3.5 font-medium text-prodent-navy">{{ patient.first_name }}</td>
+              <td class="px-5 py-3.5 text-prodent-gray">{{ patient.last_name }}</td>
+              <td class="px-5 py-3.5 text-prodent-gray">{{ patient.age }}</td>
+              <td class="px-5 py-3.5 text-prodent-gray">{{ patient.phone }}</td>
+              <td class="px-5 py-3.5">
+                <div class="flex items-center justify-end">
+                  <a
+                    href="{% url 'patient_record' patient.id %}"
+                    class="rounded-lg p-2 text-prodent-blue transition hover:bg-prodent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+                    aria-label="Ver expediente de {{ patient.first_name }} {{ patient.last_name }}"
+                    title="Ver expediente"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M9 8h6M6 3h9l3 3v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /></svg>
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif has_searched %}
+      <p class="px-5 py-10 text-center text-sm text-prodent-gray">No se encontraron pacientes para "{{ query }}".</p>
+    {% else %}
+      <div class="flex flex-col items-center gap-2 px-5 py-14 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-8 w-8 text-prodent-gray"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.2-3.2" /></svg>
+        <p class="text-sm font-medium text-prodent-navy">Busca un paciente para empezar</p>
+        <p class="max-w-xs text-xs text-prodent-gray">Escribe un nombre o apellido en el buscador de arriba para ver sus datos.</p>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

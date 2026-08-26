@@ -1,0 +1,12 @@
+{% comment %}
+Componente: badge.html (píldora de estado)
+
+Uso:
+  {% include "components/badge.html" with status="confirmed" %}
+
+Estados soportados: scheduled, confirmed, pending, cancelled, done,
+in_progress, active. Cualquier otro valor se muestra tal cual, en gris
+neutro, para que un estado nuevo no rompa el layout mientras se le
+asigna un color definitivo.
+{% endcomment %}
+<span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold {% if status == 'confirmed' or status == 'done' or status == 'active' %}bg-prodent-secondary-light text-emerald-900{% elif status == 'pending' %}bg-prodent-gold/15 text-prodent-gold{% elif status == 'cancelled' %}bg-prodent-red/10 text-prodent-red{% elif status == 'scheduled' or status == 'in_progress' %}bg-prodent-hover text-prodent-blue{% else %}bg-prodent-background text-prodent-gray{% endif %}">{% if status == 'confirmed' %}Confirmada{% elif status == 'pending' %}Pendiente{% elif status == 'cancelled' %}Cancelada{% elif status == 'scheduled' %}Agendada{% elif status == 'done' %}Listo{% elif status == 'in_progress' %}En proceso{% elif status == 'active' %}Activo{% else %}{{ status }}{% endif %}</span>

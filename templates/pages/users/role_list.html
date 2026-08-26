@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Roles · ProDent{% endblock %}
+
+{% block content %}
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <a href="{% url 'users:list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-prodent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue rounded">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+        Volver a usuarios
+      </a>
+      <h1 class="mt-2 text-2xl font-extrabold text-prodent-navy sm:text-3xl">Roles</h1>
+      <p class="mt-1 text-sm text-prodent-gray">Cada rol agrupa permisos que luego se asignan a los usuarios.</p>
+    </div>
+    <div class="shrink-0">
+      <a href="{% url 'users:role_create' %}" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        Nuevo rol
+      </a>
+    </div>
+  </div>
+
+  <div class="rounded-xl border border-black/5 bg-white">
+    {% if roles %}
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[520px] text-left text-sm">
+          <thead>
+            <tr class="text-xs uppercase tracking-wide text-prodent-gray">
+              <th scope="col" class="px-5 py-3 font-medium">Rol</th>
+              <th scope="col" class="px-5 py-3 font-medium">Permisos</th>
+              <th scope="col" class="px-5 py-3 font-medium">Usuarios</th>
+              <th scope="col" class="px-5 py-3 font-medium text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/5">
+            {% for role in roles %}
+            <tr class="transition hover:bg-prodent-hover/40">
+              <td class="px-5 py-3.5 font-medium text-prodent-navy">{{ role.name }}</td>
+              <td class="px-5 py-3.5 text-prodent-gray">{{ role.permissions.count }}</td>
+              <td class="px-5 py-3.5 text-prodent-gray">{{ role.user_set.count }}</td>
+              <td class="px-5 py-3.5">
+                <div class="flex items-center justify-end gap-1">
+                  <a
+                    href="{% url 'users:role_edit' role.pk %}"
+                    class="rounded-lg p-2 text-prodent-blue transition hover:bg-prodent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+                    aria-label="Editar {{ role.name }}"
+                    title="Editar"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                  </a>
+                  <form method="post" action="{% url 'users:role_delete' role.pk %}">
+                    {% csrf_token %}
+                    <button
+                      type="button"
+                      onclick="confirmAction(this.form, {
+                        title: '¿Eliminar el rol {{ role.name|escapejs }}?',
+                        message: 'Los usuarios que lo tengan lo perderán. Esta acción no se puede deshacer.',
+                        confirmText: 'Eliminar',
+                        variant: 'danger',
+                      })"
+                      class="rounded-lg p-2 text-prodent-red transition hover:bg-prodent-red/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-red"
+                      aria-label="Eliminar {{ role.name }}"
+                      title="Eliminar"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M18 7l-.7 12.1a2 2 0 0 1-2 1.9H8.7a2 2 0 0 1-2-1.9L6 7" /></svg>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="px-5 py-10 text-center text-sm text-prodent-gray">No hay roles creados todavía.</p>
+    {% endif %}
+  </div>
+{% endblock %}

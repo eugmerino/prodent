@@ -1,0 +1,80 @@
+{% load static %}
+{% comment %}
+Componente: navbar.html (header superior)
+
+Común a todos los tamaños de pantalla: logo, buscador, notificaciones y
+perfil del usuario. El buscador se colapsa a un icono en pantallas
+angostas (<md).
+
+El nombre y la especialidad vienen del context processor `session_user`
+(ver users/context_processors.py), que expone `session_user_name` y
+`session_user_specialty` a partir de request.user — no hace falta
+pasarlos desde cada vista.
+{% endcomment %}
+<header class="sticky top-0 z-30 flex items-center gap-3 border-b border-black/5 bg-white px-4 py-3 sm:px-6">
+  <button
+    type="button"
+    onclick="toggleSidebarCollapse()"
+    class="hidden shrink-0 rounded-lg p-2 text-prodent-navy/70 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue lg:block"
+    aria-label="Contraer o expandir el menú lateral"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+  </button>
+
+  <a href="{% url 'home' %}" class="flex shrink-0 items-center gap-2.5">
+    <img src="{% static 'img/logo_prodent.png' %}" alt="ProDent" class="h-9 w-9 rounded-lg object-cover">
+    <span class="hidden font-brand text-xl font-semibold leading-none text-prodent-navy sm:block">Pr<span class="text-prodent-gold">O</span>dent</span>
+  </a>
+
+  <!-- Buscador: barra completa desde `md`, icono suelto en pantallas angostas -->
+  <div class="mx-auto hidden max-w-xl flex-1 md:flex">
+    <label class="relative w-full">
+      <span class="sr-only">Buscar</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-prodent-gray"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.2-3.2" /></svg>
+      <input
+        type="search"
+        placeholder="Buscar pacientes, citas, servicios, facturación…"
+        class="w-full rounded-lg border border-black/10 bg-prodent-background py-2.5 pl-10 pr-4 text-sm text-prodent-navy placeholder:text-prodent-gray focus:border-prodent-blue focus:bg-white focus:outline-none focus:ring-2 focus:ring-prodent-blue/30"
+      >
+    </label>
+  </div>
+
+  <button
+    type="button"
+    class="ml-auto rounded-lg p-2.5 text-prodent-navy/70 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue md:hidden"
+    aria-label="Buscar"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.2-3.2" /></svg>
+  </button>
+
+  <button
+    type="button"
+    class="relative shrink-0 rounded-lg p-2.5 text-prodent-navy/70 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+    aria-label="Notificaciones"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9" /></svg>
+    <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-prodent-red ring-2 ring-white" aria-hidden="true"></span>
+  </button>
+
+  <div class="flex shrink-0 items-center gap-2 rounded-lg border border-transparent py-1.5 pl-1.5 pr-2.5 sm:pl-2">
+    <img
+      src="https://api.dicebear.com/7.x/initials/svg?seed={{ session_user_name|default:'Usuario'|urlencode }}&backgroundColor=002347&textColor=ffffff"
+      alt="Foto de perfil de {{ session_user_name|default:'Usuario' }}"
+      class="h-8 w-8 rounded-full object-cover"
+    >
+    <span class="hidden text-left leading-tight md:block">
+      <span class="block text-sm font-semibold text-prodent-navy">{{ session_user_name|default:"Usuario" }}</span>
+      <span class="block text-xs text-prodent-gray">{{ session_user_specialty|default:"Sin especialidad asignada" }}</span>
+    </span>
+  </div>
+
+  <!-- Visible en todos los tamaños: en escritorio ya existe otro acceso al
+       pie del sidebar, pero en tablet/móvil (sin sidebar) este es el único
+       lugar para cerrar sesión. -->
+  <form method="post" action="{% url 'logout' %}" class="shrink-0">
+    {% csrf_token %}
+    <button type="submit" class="rounded-lg p-2.5 text-prodent-navy/70 transition hover:bg-prodent-red/10 hover:text-prodent-red focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-red" aria-label="Cerrar sesión" title="Cerrar sesión">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+    </button>
+  </form>
+</header>

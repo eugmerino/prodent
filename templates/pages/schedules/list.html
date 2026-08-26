@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Horarios · ProDent{% endblock %}
+
+{% block content %}
+  <div>
+    <a href="{% url 'settings' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-prodent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue rounded">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+      Volver a configuración
+    </a>
+    <h1 class="mt-2 text-2xl font-extrabold text-prodent-navy sm:text-3xl">Horarios de atención</h1>
+    <p class="mt-1 text-sm text-prodent-gray">Define a qué hora abre y cierra la clínica cada día de la semana.</p>
+  </div>
+
+  <div class="rounded-xl border border-black/5 bg-white">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[480px] text-left text-sm">
+        <thead>
+          <tr class="text-xs uppercase tracking-wide text-prodent-gray">
+            <th scope="col" class="px-5 py-3 font-medium">Día</th>
+            <th scope="col" class="px-5 py-3 font-medium">Horario</th>
+            <th scope="col" class="px-5 py-3 font-medium">Estado</th>
+            <th scope="col" class="px-5 py-3 font-medium text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for row in schedule_rows %}
+          <tr class="transition hover:bg-prodent-hover/40">
+            <td class="px-5 py-3.5 font-medium text-prodent-navy">{{ row.label }}</td>
+            <td class="px-5 py-3.5 text-prodent-gray">
+              {% if row.closed %}
+                —
+              {% else %}
+                <p>{{ row.opens_at|time:"g:i A" }} – {{ row.closes_at|time:"g:i A" }}</p>
+                {% if row.has_lunch_break %}
+                  <p class="text-xs text-prodent-gray/80">Almuerzo: {{ row.lunch_start|time:"g:i A" }} – {{ row.lunch_end|time:"g:i A" }}</p>
+                {% endif %}
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5">
+              {% if row.closed %}
+                <span class="inline-flex items-center rounded-full bg-prodent-red/10 px-2.5 py-1 text-xs font-semibold text-prodent-red">Cerrado</span>
+              {% else %}
+                <span class="inline-flex items-center rounded-full bg-prodent-secondary-light px-2.5 py-1 text-xs font-semibold text-emerald-900">Abierto</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5">
+              <div class="flex items-center justify-end">
+                <a
+                  href="{% url 'schedule_edit' row.key %}"
+                  class="rounded-lg p-2 text-prodent-blue transition hover:bg-prodent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+                  aria-label="Editar horario de {{ row.label }}"
+                  title="Editar"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

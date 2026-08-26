@@ -1,0 +1,149 @@
+{% comment %}
+Componente: sidebar.html (navegación de escritorio, ≥1024px)
+
+Solo visible desde `lg` (ver clases `hidden lg:flex`). En pantallas más
+angostas la navegación la resuelve components/bottom_nav.html.
+
+Módulos del MVP: Citas, Consultas, Pacientes (accesos de primer nivel) y
+Servicios, Usuarios, Horarios (agrupados dentro de "Configuración").
+Facturación se quitó por estar fuera de ese alcance.
+
+El ítem "Inicio" usa {% url 'home' %} y se marca activo comparando
+`request.resolver_match.url_name`. "Configuración" es un grupo
+desplegable con animación de alto vía CSS (botón + `toggleConfigMenu` en
+base.html, ver el comentario junto al `<div>` de Configuración más abajo
+para el detalle): se abre y se resalta si la página actual pertenece a
+alguno de sus sub-accesos ("Usuarios" ya usa su propia app, ver
+`request.resolver_match.app_name`; "Horarios" y "Servicios" ya tienen
+URLs propias en `core`, ver `request.resolver_match.url_name`).
+{% endcomment %}
+<aside
+  id="sidebar"
+  class="sticky top-[65px] hidden h-[calc(100vh-65px)] w-64 shrink-0 flex-col border-r border-black/5 bg-white transition-[width] duration-200 lg:flex"
+  aria-label="Navegación principal"
+>
+  <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+    <p class="sidebar-section-title px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-prodent-gray">Principal</p>
+
+    <a
+      href="{% url 'home' %}"
+      class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition {% if request.resolver_match.url_name == 'home' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+      {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5 shrink-0 {% if request.resolver_match.url_name == 'home' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11.5 12 4l9 7.5M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9" /></svg>
+      <span class="sidebar-label">Inicio</span>
+    </a>
+
+    <a
+      href="{% url 'appointment_calendar' %}"
+      class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition {% if request.resolver_match.url_name == 'appointment_calendar' or request.resolver_match.url_name == 'appointment_create' or request.resolver_match.url_name == 'appointment_edit' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+      {% if request.resolver_match.url_name == 'appointment_calendar' or request.resolver_match.url_name == 'appointment_create' or request.resolver_match.url_name == 'appointment_edit' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5 shrink-0 {% if request.resolver_match.url_name == 'appointment_calendar' or request.resolver_match.url_name == 'appointment_create' or request.resolver_match.url_name == 'appointment_edit' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M8 2v4m8-4v4M3 9h18M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
+      <span class="sidebar-label">Citas</span>
+    </a>
+
+    <a
+      href="{% url 'consultation_list' %}"
+      class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition {% if request.resolver_match.url_name == 'consultation_list' or request.resolver_match.url_name == 'consultation_create' or request.resolver_match.url_name == 'consultation_detail' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+      {% if request.resolver_match.url_name == 'consultation_list' or request.resolver_match.url_name == 'consultation_create' or request.resolver_match.url_name == 'consultation_detail' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5 shrink-0 {% if request.resolver_match.url_name == 'consultation_list' or request.resolver_match.url_name == 'consultation_create' or request.resolver_match.url_name == 'consultation_detail' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M9 8h6M6 3h9l3 3v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /></svg>
+      <span class="sidebar-label">Consultas</span>
+    </a>
+
+    <a
+      href="{% url 'patient_list' %}"
+      class="sidebar-item flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition {% if request.resolver_match.url_name == 'patient_list' or request.resolver_match.url_name == 'patient_create' or request.resolver_match.url_name == 'patient_edit' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+      {% if request.resolver_match.url_name == 'patient_list' or request.resolver_match.url_name == 'patient_create' or request.resolver_match.url_name == 'patient_edit' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5 shrink-0 {% if request.resolver_match.url_name == 'patient_list' or request.resolver_match.url_name == 'patient_create' or request.resolver_match.url_name == 'patient_edit' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M11.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+      <span class="sidebar-label">Pacientes</span>
+    </a>
+
+    <!--
+      Configuración: grupo desplegable (Servicios, Usuarios, Horarios).
+
+      No se usa <details>/<summary>: su apertura no se puede animar con
+      CSS (el navegador alterna display de golpe). En su lugar, un botón
+      con `aria-expanded` + JS mínimo (toggleConfigMenu) alterna una clase,
+      y el panel usa la técnica de `grid-template-rows` 0fr↔1fr para una
+      animación de alto suave sin medir alturas en JS.
+
+      El estado inicial (abierto/resaltado) se calcula en el servidor si
+      la página actual pertenece a alguno de los 3 sub-accesos.
+    -->
+    <div>
+      <button
+        type="button"
+        onclick="toggleConfigMenu(this)"
+        aria-expanded="{% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}true{% else %}false{% endif %}"
+        aria-controls="config-submenu"
+        class="sidebar-item flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+      >
+        <span class="flex items-center gap-3">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-5 w-5 shrink-0 {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.14.6.6 1.08 1.15 1.15H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+          <span class="sidebar-label">Configuración</span>
+        </span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="config-chevron sidebar-collapse-hide h-3.5 w-3.5 shrink-0 text-prodent-gray transition-transform duration-300 {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}rotate-180{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
+      </button>
+
+      <div
+        id="config-submenu"
+        class="sidebar-collapse-hide grid transition-[grid-template-rows] duration-300 ease-in-out {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}grid-rows-[1fr]{% else %}grid-rows-[0fr]{% endif %}"
+      >
+        <div class="overflow-hidden">
+          <div class="mt-1 space-y-1 pl-8 pb-1">
+            <a
+              href="{% url 'service_list' %}"
+              class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition {% if request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+              {% if request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}aria-current="page"{% endif %}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0 {% if request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-2.2 0-3.6 1.1-4.7 1.1-1.4 0-2.3-.9-3.3-.4-1.2.6-1 2.3-.7 3.9.4 2 1.1 4.3 1.7 6.6.5 1.9.9 4.2 2.3 4.7.9.3 1.4-.7 1.8-2.1.4-1.3.6-2.9 1.7-2.9h.4c1.1 0 1.3 1.6 1.7 2.9.4 1.4.9 2.4 1.8 2.1 1.4-.5 1.8-2.8 2.3-4.7.6-2.3 1.3-4.6 1.7-6.6.3-1.6.5-3.3-.7-3.9-1-.5-1.9.4-3.3.4C15.6 4.1 14.2 3 12 3Z" /></svg>
+              Servicios
+            </a>
+
+            <a
+              href="{% url 'users:list' %}"
+              class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition {% if request.resolver_match.app_name == 'users' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+              {% if request.resolver_match.app_name == 'users' %}aria-current="page"{% endif %}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0 {% if request.resolver_match.app_name == 'users' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></svg>
+              Usuarios
+            </a>
+
+            <a
+              href="{% url 'schedule_list' %}"
+              class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition {% if request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' %}bg-prodent-hover font-semibold text-prodent-navy{% else %}font-medium text-prodent-navy/70 hover:bg-prodent-background hover:text-prodent-navy{% endif %}"
+              {% if request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' %}aria-current="page"{% endif %}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-4 w-4 shrink-0 {% if request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' %}text-prodent-gold{% else %}text-prodent-blue{% endif %}"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+              Horarios
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Perfil + cerrar sesión, fijo al pie del sidebar -->
+  <div class="border-t border-black/5 p-3">
+    <div class="flex items-center gap-2.5 rounded-lg px-2 py-2">
+      <img
+        src="https://api.dicebear.com/7.x/initials/svg?seed={{ session_user_name|default:'Usuario'|urlencode }}&backgroundColor=002347&textColor=ffffff"
+        alt="Foto de perfil de {{ session_user_name|default:'Usuario' }}"
+        class="h-9 w-9 shrink-0 rounded-full object-cover"
+      >
+      <span class="sidebar-profile-info min-w-0 flex-1 leading-tight">
+        <span class="block truncate text-sm font-semibold text-prodent-navy">{{ session_user_name|default:"Usuario" }}</span>
+        <span class="block truncate text-xs text-prodent-gray">{{ session_user_specialty|default:"Sin especialidad asignada" }}</span>
+      </span>
+      <form method="post" action="{% url 'logout' %}" class="sidebar-profile-info shrink-0">
+        {% csrf_token %}
+        <button type="submit" class="rounded-lg p-2 text-prodent-navy/50 transition hover:bg-prodent-red/10 hover:text-prodent-red focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-red" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>

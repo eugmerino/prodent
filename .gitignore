@@ -1,0 +1,26 @@
+# Entorno
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Django
+*.sqlite3
+/staticfiles/
+/mediafiles/
+db.sqlite3
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Prototipos estáticos previos a las plantillas Django reales (ver
+# templates/) y la imagen de referencia de la paleta de colores — ya
+# superados, no forman parte de la app.
+/index.html
+/index2.html
+/index3.html
+/paleta_de_colores.jpg

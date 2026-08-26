@@ -1,0 +1,65 @@
+{% comment %}
+Componente: bottom_nav.html (navegación de tablet/móvil, <1024px)
+
+5 accesos de primer nivel (Inicio, Citas, Consultas, Pacientes,
+Configuración), en formato de menú inferior fijo (oculto desde `lg` vía
+`lg:hidden`). Servicios, Usuarios y Horarios NO están aquí sueltos: en
+tablet/móvil viven dentro de la página "Configuración"
+(pages/settings.html), porque un menú inferior fijo no tiene espacio
+para un submenú desplegable como el del sidebar de escritorio.
+{% endcomment %}
+<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-prodent-navy safe-bottom lg:hidden" aria-label="Navegación principal">
+  <div class="grid grid-flow-col auto-cols-[minmax(4.25rem,1fr)] overflow-x-auto sm:auto-cols-fr sm:grid-cols-5">
+
+    <a
+      href="{% url 'home' %}"
+      class="flex min-h-[60px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition {% if request.resolver_match.url_name == 'home' %}border-prodent-gold text-prodent-gold{% else %}border-transparent text-white/70 hover:bg-white/5 hover:text-white{% endif %}"
+      {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 sm:h-6 sm:w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 11.5 12 4l9 7.5M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9" /></svg>
+      <span class="text-[11px] font-semibold sm:text-xs">Inicio</span>
+    </a>
+
+    <a
+      href="{% url 'appointment_calendar' %}"
+      class="flex min-h-[60px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition {% if request.resolver_match.url_name == 'appointment_calendar' or request.resolver_match.url_name == 'appointment_create' or request.resolver_match.url_name == 'appointment_edit' %}border-prodent-gold text-prodent-gold{% else %}border-transparent text-white/70 hover:bg-white/5 hover:text-white{% endif %}"
+      {% if request.resolver_match.url_name == 'appointment_calendar' or request.resolver_match.url_name == 'appointment_create' or request.resolver_match.url_name == 'appointment_edit' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 sm:h-6 sm:w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M8 2v4m8-4v4M3 9h18M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
+      <span class="text-[11px] font-medium sm:text-xs">Citas</span>
+    </a>
+
+    <a
+      href="{% url 'consultation_list' %}"
+      class="flex min-h-[60px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition {% if request.resolver_match.url_name == 'consultation_list' or request.resolver_match.url_name == 'consultation_create' or request.resolver_match.url_name == 'consultation_detail' %}border-prodent-gold text-prodent-gold{% else %}border-transparent text-white/70 hover:bg-white/5 hover:text-white{% endif %}"
+      {% if request.resolver_match.url_name == 'consultation_list' or request.resolver_match.url_name == 'consultation_create' or request.resolver_match.url_name == 'consultation_detail' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 sm:h-6 sm:w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M9 8h6M6 3h9l3 3v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /></svg>
+      <span class="text-[11px] font-medium sm:text-xs">Consultas</span>
+    </a>
+
+    <a
+      href="{% url 'patient_list' %}"
+      class="flex min-h-[60px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition {% if request.resolver_match.url_name == 'patient_list' or request.resolver_match.url_name == 'patient_create' or request.resolver_match.url_name == 'patient_edit' %}border-prodent-gold text-prodent-gold{% else %}border-transparent text-white/70 hover:bg-white/5 hover:text-white{% endif %}"
+      {% if request.resolver_match.url_name == 'patient_list' or request.resolver_match.url_name == 'patient_create' or request.resolver_match.url_name == 'patient_edit' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 sm:h-6 sm:w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M11.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM22 19v-1a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+      <span class="text-[11px] font-medium sm:text-xs">Pacientes</span>
+    </a>
+
+    <!--
+      Configuración: en el sidebar de escritorio esto es un grupo
+      desplegable (Servicios, Usuarios, Horarios); en el menú inferior no
+      hay espacio para un submenú, así que lleva a una página propia con
+      esos 3 accesos (ver pages/settings.html).
+    -->
+    <a
+      href="{% url 'settings' %}"
+      class="flex min-h-[60px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 transition {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}border-prodent-gold text-prodent-gold{% else %}border-transparent text-white/70 hover:bg-white/5 hover:text-white{% endif %}"
+      {% if request.resolver_match.app_name == 'users' or request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'schedule_list' or request.resolver_match.url_name == 'schedule_edit' or request.resolver_match.url_name == 'service_list' or request.resolver_match.url_name == 'service_create' or request.resolver_match.url_name == 'service_edit' %}aria-current="page"{% endif %}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 sm:h-6 sm:w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.14.6.6 1.08 1.15 1.15H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+      <span class="text-[11px] font-medium sm:text-xs">Config.</span>
+    </a>
+  </div>
+</nav>

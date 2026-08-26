@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · ProDent{% endblock %}
+
+{% block content %}
+  <!--
+    Crear/editar servicio como modal: mismo tratamiento que
+    pages/users/form.html (<dialog> nativo + initFormModal en base.html,
+    mismo estándar de botones/asteriscos/campos agrupados por concepto —
+    ver ese archivo para el detalle de por qué): "Datos del servicio" y
+    "Estado" como dos grupos separados, en vez de una lista plana.
+  -->
+  <dialog
+    id="service-form-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="service-form-modal-title"
+    class="w-full max-w-md rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-prodent-navy/60"
+  >
+    <div class="flex items-center justify-between border-b border-black/5 px-6 py-4">
+      <h1 id="service-form-modal-title" class="text-lg font-semibold text-prodent-navy">{{ title }}</h1>
+      <a
+        href="{% url 'service_list' %}"
+        class="rounded-lg p-1.5 text-prodent-navy/50 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+        aria-label="Cerrar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </a>
+    </div>
+
+    <form method="post" class="space-y-4 p-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-prodent-red/30 bg-prodent-red/10 p-3 text-sm text-prodent-red">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="space-y-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Datos del servicio</p>
+
+        <div>
+          <label for="{{ form.name.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Nombre del servicio <span class="text-prodent-red">*</span></label>
+          {{ form.name }}
+          {% if form.name.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.name.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="{{ form.price.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Precio <span class="text-prodent-red">*</span></label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-prodent-gray">$</span>
+            {{ form.price }}
+          </div>
+          {% if form.price.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.price.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-black/5 pt-6">
+        <p class="text-xs font-semibold uppercase tracking-wide text-prodent-gray">Estado</p>
+        <div class="flex items-center gap-2">
+          {{ form.active }}
+          <label for="{{ form.active.id_for_label }}" class="text-sm font-medium text-prodent-navy">Servicio activo</label>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-prodent-gray"><span class="text-prodent-red">*</span> Campos obligatorios</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/5 pt-5">
+        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+          Guardar
+        </button>
+        <a href="{% url 'service_list' %}" class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  initFormModal('service-form-modal', "{% url 'service_list' %}");
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iniciar sesión · ProDent</title>
+
+<!--
+  Página de login: NO extiende base.html a propósito (no tiene sentido
+  mostrar sidebar/topbar/menú inferior antes de haber iniciado sesión).
+  Reutiliza la misma paleta y fuente que el resto del sitio.
+-->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bodoni+Moda:ital,wght@0,500;0,600;0,700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          brand: ['"Bodoni Moda"', 'ui-serif', 'Georgia', 'serif'],
+        },
+        colors: {
+          'prodent-navy': '#002347',
+          'prodent-gold': '#C6A66C',
+          'prodent-blue': '#2781B8',
+          'prodent-red': '#D84B4B',
+          'prodent-gray': '#9E9E9E',
+          'prodent-background': '#F5F5F5',
+        },
+      },
+    },
+  };
+</script>
+</head>
+<body class="flex min-h-screen items-center justify-center bg-prodent-background px-4 font-sans text-prodent-navy antialiased">
+
+  <div class="w-full max-w-sm">
+    <div class="mb-6 flex flex-col items-center gap-3 text-center">
+      <img src="{% static 'img/logo_prodent.png' %}" alt="ProDent" class="h-14 w-14 rounded-xl object-cover">
+      <div>
+        <p class="font-brand text-2xl font-semibold leading-none text-prodent-navy">Pr<span class="text-prodent-gold">O</span>dent</p>
+        <p class="mt-1 text-sm text-prodent-gray">Panel de gestión de la clínica</p>
+      </div>
+    </div>
+
+    <form method="post" class="space-y-4 rounded-xl border border-black/5 bg-white p-6 shadow-sm">
+      {% csrf_token %}
+      <h1 class="text-lg font-semibold text-prodent-navy">Iniciar sesión</h1>
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-prodent-red/30 bg-prodent-red/10 p-3 text-sm text-prodent-red">
+          {{ form.non_field_errors|striptags }}
+        </div>
+      {% endif %}
+
+      <div>
+        <label for="{{ form.username.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Usuario</label>
+        <input
+          type="text"
+          name="{{ form.username.html_name }}"
+          id="{{ form.username.id_for_label }}"
+          autofocus
+          required
+          class="block w-full rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-sm text-prodent-navy placeholder:text-prodent-gray focus:border-prodent-blue focus:outline-none focus:ring-2 focus:ring-prodent-blue/30"
+        >
+      </div>
+
+      <div>
+        <label for="{{ form.password.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Contraseña</label>
+        <input
+          type="password"
+          name="{{ form.password.html_name }}"
+          id="{{ form.password.id_for_label }}"
+          required
+          class="block w-full rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-sm text-prodent-navy placeholder:text-prodent-gray focus:border-prodent-blue focus:outline-none focus:ring-2 focus:ring-prodent-blue/30"
+        >
+      </div>
+
+      <input type="hidden" name="next" value="{{ next }}">
+
+      <button type="submit" class="w-full rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+        Entrar
+      </button>
+    </form>
+  </div>
+</body>
+</html>

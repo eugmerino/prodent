@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · ProDent{% endblock %}
+
+{% block content %}
+  <!--
+    Abrir una consulta como modal: mismo tratamiento que
+    pages/users/form.html (<dialog> nativo + initFormModal en base.html).
+
+    Dos formas de abrirla, elegidas con el radio "source" (ver
+    ConsultationCreateForm en core/forms.py): a partir de una cita
+    pendiente (trae el paciente ya agendado — el caso más común) o
+    seleccionando el paciente directamente (walk-in, urgencia sin cita).
+    El JS de abajo solo muestra/oculta el selector que corresponde; la
+    validación real de "se llenó el que corresponde" la hace el form en
+    el servidor, así que un envío sin JS (o con JS roto) igual se valida
+    bien.
+  -->
+  <dialog
+    id="consultation-form-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="consultation-form-modal-title"
+    class="w-full max-w-md rounded-xl border-0 bg-white p-0 shadow-2xl backdrop:bg-prodent-navy/60"
+  >
+    <div class="flex items-center justify-between border-b border-black/5 px-6 py-4">
+      <h1 id="consultation-form-modal-title" class="text-lg font-semibold text-prodent-navy">{{ title }}</h1>
+      <a
+        href="{% url 'consultation_list' %}"
+        class="rounded-lg p-1.5 text-prodent-navy/50 transition hover:bg-prodent-background hover:text-prodent-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+        aria-label="Cerrar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </a>
+    </div>
+
+    <form method="post" class="space-y-4 p-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-lg border border-prodent-red/30 bg-prodent-red/10 p-3 text-sm text-prodent-red">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div>
+        <p class="mb-2 text-sm font-medium text-prodent-navy">Origen de la consulta</p>
+        <div class="space-y-2">
+          {% for radio in form.source %}
+            <label class="flex items-center gap-2 rounded-lg border border-black/10 px-3 py-2.5 text-sm text-prodent-navy transition hover:bg-prodent-background">
+              {{ radio.tag }}
+              {{ radio.choice_label }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="consultation-source-appointment">
+        <label for="{{ form.appointment.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Cita <span class="text-prodent-red">*</span></label>
+        {% if form.appointment.field.choices %}
+          {{ form.appointment }}
+        {% else %}
+          <p class="rounded-lg border border-dashed border-black/10 p-3 text-sm text-prodent-gray">
+            No hay citas pendientes sin consulta todavía. <a href="{% url 'appointment_create' %}" class="font-medium text-prodent-blue hover:underline">Agendar una</a>, o selecciona el paciente directamente.
+          </p>
+        {% endif %}
+        {% if form.appointment.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.appointment.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div id="consultation-source-patient">
+        <label for="{{ form.patient.id_for_label }}" class="mb-1 block text-sm font-medium text-prodent-navy">Paciente <span class="text-prodent-red">*</span></label>
+        {% if form.patient.field.choices %}
+          {{ form.patient }}
+        {% else %}
+          <p class="rounded-lg border border-dashed border-black/10 p-3 text-sm text-prodent-gray">
+            Todavía no hay pacientes registrados. <a href="{% url 'patient_create' %}" class="font-medium text-prodent-blue hover:underline">Registrar el primero</a>.
+          </p>
+        {% endif %}
+        {% if form.patient.errors %}<p class="mt-1 text-xs text-prodent-red">{{ form.patient.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/5 pt-5">
+        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+          Abrir consulta
+        </button>
+        <a href="{% url 'consultation_list' %}" class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-prodent-navy transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  initFormModal('consultation-form-modal', "{% url 'consultation_list' %}");
+
+  // Muestra solo el selector (Cita o Paciente) que corresponde al radio
+  // "source" elegido — la validación real de cuál es obligatorio la hace
+  // el servidor (ver ConsultationCreateForm.clean en core/forms.py), así
+  // que esto es puramente de presentación.
+  (function () {
+    var radios = document.querySelectorAll('#consultation-form-modal input[name="source"]');
+    var sections = {
+      appointment: document.getElementById('consultation-source-appointment'),
+      patient: document.getElementById('consultation-source-patient'),
+    };
+
+    function syncSections() {
+      var checked = document.querySelector('#consultation-form-modal input[name="source"]:checked');
+      var selected = checked ? checked.value : 'appointment';
+      Object.keys(sections).forEach(function (key) {
+        sections[key].classList.toggle('hidden', key !== selected);
+      });
+    }
+
+    radios.forEach(function (radio) {
+      radio.addEventListener('change', syncSections);
+    });
+    syncSections();
+  })();
+</script>
+{% endblock %}

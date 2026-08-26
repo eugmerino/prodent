@@ -1,0 +1,139 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte de consulta · {{ patient_name }} · ProDent</title>
+
+<!--
+  Página de reporte: NO extiende base.html a propósito (no tiene sentido
+  el sidebar/navbar en algo pensado para imprimir). Reutiliza la paleta
+  del resto del sitio.
+
+  No genera un PDF en el servidor todavía —eso quedaría para cuando se
+  diseñe el backend real—; por ahora se apoya en la función "Imprimir"
+  del navegador (que ya permite "Guardar como PDF"), ver el botón abajo y
+  la regla @media print.
+-->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Bodoni+Moda:ital,wght@0,500;0,600;0,700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          brand: ['"Bodoni Moda"', 'ui-serif', 'Georgia', 'serif'],
+        },
+        colors: {
+          'prodent-navy': '#002347',
+          'prodent-gold': '#C6A66C',
+          'prodent-blue': '#2781B8',
+          'prodent-gray': '#9E9E9E',
+          'prodent-background': '#F5F5F5',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  @media print {
+    .no-print { display: none !important; }
+    body { background: white !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen bg-prodent-background px-4 py-8 font-sans text-prodent-navy antialiased">
+
+  <div class="mx-auto max-w-2xl">
+    <div class="no-print mb-4 flex items-center justify-between">
+      <a href="{% url 'consultation_detail' consultation_id %}" class="text-sm font-medium text-prodent-blue hover:underline">← Volver a la consulta</a>
+      <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18h12v4H6v-4ZM6 14h12M6 10h12" /></svg>
+        Imprimir / Guardar como PDF
+      </button>
+    </div>
+
+    <div class="rounded-xl border border-black/10 bg-white p-8">
+      <div class="mb-6 flex items-center justify-between border-b border-black/5 pb-6">
+        <div class="flex items-center gap-2.5">
+          <img src="{% static 'img/logo_prodent.png' %}" alt="ProDent" class="h-10 w-10 rounded-lg object-cover">
+          <span class="font-brand text-xl font-semibold leading-none text-prodent-navy">Pr<span class="text-prodent-gold">O</span>dent</span>
+        </div>
+        <div class="text-right text-xs text-prodent-gray">
+          <p>Reporte de consulta</p>
+          <p>Generado el {% now "j \d\e F \d\e Y, H:i" %}</p>
+        </div>
+      </div>
+
+      <div class="mb-6 grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p class="text-xs uppercase tracking-wide text-prodent-gray">Paciente</p>
+          <p class="font-semibold text-prodent-navy">{{ patient_name }}</p>
+          <p class="text-prodent-gray">{{ patient.age }} años · {{ patient.phone }}</p>
+        </div>
+        <div>
+          <p class="text-xs uppercase tracking-wide text-prodent-gray">Consulta</p>
+          <p class="font-semibold text-prodent-navy">{{ consultation.started_at|date:"j \d\e F \d\e Y, H:i" }}</p>
+          <p class="text-prodent-gray">Atendida por {{ consultation.doctor_name }}</p>
+        </div>
+      </div>
+
+      {% if conditions %}
+        <div class="mb-6">
+          <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Antecedentes médicos</p>
+          <ul class="list-inside list-disc space-y-0.5 text-sm text-prodent-navy">
+            {% for condition in conditions %}<li>{{ condition }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <div class="mb-6">
+        <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Servicios realizados</p>
+        {% if consultation.services %}
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-black/10 text-xs uppercase tracking-wide text-prodent-gray">
+                <th class="py-1.5 font-medium">Servicio</th>
+                <th class="py-1.5 text-right font-medium">Precio</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/5">
+              {% for service in consultation.services %}
+                <tr>
+                  <td class="py-1.5 text-prodent-navy">{{ service.name }}</td>
+                  <td class="py-1.5 text-right text-prodent-navy">${{ service.price }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-black/10 font-semibold">
+                <td class="py-1.5 text-prodent-navy">Total</td>
+                <td class="py-1.5 text-right text-prodent-navy">${{ services_total }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        {% else %}
+          <p class="text-sm text-prodent-gray">No se registraron servicios en esta consulta.</p>
+        {% endif %}
+      </div>
+
+      <div class="mb-6">
+        <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Diagnóstico</p>
+        <p class="whitespace-pre-line text-sm text-prodent-navy">{{ consultation.diagnosis|default:"Sin diagnóstico registrado." }}</p>
+      </div>
+
+      <div>
+        <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Tratamiento</p>
+        <p class="whitespace-pre-line text-sm text-prodent-navy">{{ consultation.treatment|default:"Sin tratamiento registrado." }}</p>
+      </div>
+
+      {% if consultation.status != 'in_progress' %}
+        <p class="mt-6 border-t border-black/5 pt-4 text-xs text-prodent-gray">Consulta finalizada el {{ consultation.finished_at|date:"j \d\e F \d\e Y, H:i" }}.</p>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>
