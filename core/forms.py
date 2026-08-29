@@ -270,3 +270,39 @@ class PatientConditionForm(StyledFieldsMixin, forms.Form):
         label='Antecedente o alergia',
         widget=forms.TextInput(attrs={'autofocus': True, 'placeholder': 'Ej. Alergia a la penicilina'}),
     )
+
+
+# Estado de una pieza dental en el odontograma (ver pages/patients/odontogram.html):
+#   - Sano: sin novedad.
+#   - Con caries / observación: se detectó algo, todavía sin tratar —
+#     distinto de "Tratado" porque a un consultorio le importa saber qué
+#     está pendiente, no solo qué ya se hizo.
+#   - Tratado: ya se intervino (resina, corona, endodoncia, etc.) — el
+#     detalle exacto de qué se hizo vive en la descripción de cada
+#     intervención del historial, no en el estado en sí.
+#   - Ausente / extraído: la pieza ya no está.
+# Mismo vocabulario reutilizado por components/tooth_badge.html.
+TOOTH_STATUS_CHOICES = [
+    ('healthy', 'Sano'),
+    ('caries', 'Con caries / observación'),
+    ('treated', 'Tratado'),
+    ('missing', 'Ausente / extraído'),
+]
+
+
+class ToothRecordForm(StyledFieldsMixin, forms.Form):
+    """Registra una intervención sobre una pieza puntual del odontograma
+    y actualiza su estado actual (ver patient_odontogram/
+    patient_tooth_add_record en core/views.py).
+
+    Se instancia una vez POR DIENTE en la misma página (32 en total, uno
+    por cada pieza permanente) — cada instancia se crea con un `auto_id`
+    distinto (`id_tooth_<número>_%s`) para que los ids de los campos no
+    choquen entre sí en el DOM.
+    """
+
+    status = forms.ChoiceField(label='Nuevo estado', choices=TOOTH_STATUS_CHOICES)
+    note = forms.CharField(
+        label='Descripción de la intervención',
+        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej. Resina compuesta en cara oclusal'}),
+    )

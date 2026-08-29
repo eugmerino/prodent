@@ -26,6 +26,8 @@ urlpatterns = [
     path('pacientes/<int:pk>/editar/', views.patient_edit, name='patient_edit'),
     path('pacientes/<int:pk>/expediente/', views.patient_record, name='patient_record'),
     path('pacientes/<int:pk>/expediente/antecedentes/', views.patient_add_condition, name='patient_add_condition'),
+    path('pacientes/<int:pk>/odontograma/', views.patient_odontogram, name='patient_odontogram'),
+    path('pacientes/<int:pk>/odontograma/<int:tooth_number>/agregar/', views.patient_tooth_add_record, name='patient_tooth_add_record'),
 
     path('citas/', views.appointment_calendar, name='appointment_calendar'),
     path('citas/nueva/', views.appointment_create, name='appointment_create'),

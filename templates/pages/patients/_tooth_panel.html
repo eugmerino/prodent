@@ -1,0 +1,70 @@
+{% comment %}
+Parcial: _tooth_panel.html (odontograma)
+
+Panel de detalle de UN diente: estado actual, historial de intervenciones
+y el form para agregar una nueva. Los 32 se renderizan de una (uno por
+diente) pero ocultos con `hidden` salvo el seleccionado — selectTooth(n)
+(en pages/patients/odontogram.html o pages/consultations/detail.html,
+según desde dónde se incluya este parcial) solo alterna esa clase, no
+vuelve a pedir nada al servidor.
+
+Requiere en el contexto del padre (no como parámetro del `with`, para no
+repetirlo en las 32 inclusiones): `patient_id` y `teeth_return_url` — a
+dónde vuelve patient_tooth_add_record tras guardar (el odontograma
+dedicado, o de vuelta a la consulta si se incluye desde ahí) — y,
+opcional, `consultation_id`: si está presente (solo cuando se incluye
+desde pages/consultations/detail.html), la intervención que se registre
+queda relacionada a esa consulta (ver patient_tooth_add_record).
+
+Uso: {% include "pages/patients/_tooth_panel.html" with tooth=tooth %}
+{% endcomment %}
+<div id="tooth-panel-{{ tooth.number }}" class="tooth-panel {% if tooth.number != selected_tooth %}hidden{% endif %} space-y-5">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <p class="text-xs uppercase tracking-wide text-prodent-gray">Diente {{ tooth.number }}</p>
+      <p class="text-base font-semibold text-prodent-navy">{{ tooth.label }}</p>
+    </div>
+    {% include "components/tooth_badge.html" with status=tooth.status %}
+  </div>
+
+  <div>
+    <p class="mb-2 text-sm font-medium text-prodent-navy">Historial</p>
+    {% if tooth.history %}
+      <ul class="max-h-64 space-y-2 overflow-y-auto pr-1">
+        {% for entry in tooth.history %}
+          <li class="rounded-lg border border-black/5 bg-prodent-background p-3 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              {% include "components/tooth_badge.html" with status=entry.status %}
+              <span class="text-xs text-prodent-gray">{{ entry.date|date:"j M Y, g:i A" }}</span>
+            </div>
+            <p class="mt-1.5 text-prodent-navy">{{ entry.note }}</p>
+            <p class="mt-1 text-xs text-prodent-gray">Registrado por {{ entry.recorded_by }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="rounded-lg border border-dashed border-black/10 p-3 text-sm text-prodent-gray">Sin intervenciones registradas todavía.</p>
+    {% endif %}
+  </div>
+
+  <form method="post" action="{% url 'patient_tooth_add_record' patient_id tooth.number %}" class="space-y-3 border-t border-black/5 pt-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ teeth_return_url }}">
+    {% if consultation_id %}<input type="hidden" name="consultation_id" value="{{ consultation_id }}">{% endif %}
+    <p class="text-sm font-medium text-prodent-navy">Agregar intervención</p>
+
+    <div>
+      <label for="{{ tooth.form.status.id_for_label }}" class="mb-1 block text-xs font-medium text-prodent-navy">Nuevo estado</label>
+      {{ tooth.form.status }}
+    </div>
+
+    <div>
+      <label for="{{ tooth.form.note.id_for_label }}" class="mb-1 block text-xs font-medium text-prodent-navy">Descripción</label>
+      {{ tooth.form.note }}
+    </div>
+
+    <button type="submit" class="w-full rounded-lg bg-prodent-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-prodent-navy/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-prodent-blue active:bg-prodent-navy/80">
+      Guardar
+    </button>
+  </form>
+</div>

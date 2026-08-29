@@ -41,6 +41,37 @@
   <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
     <div class="space-y-6 xl:col-span-2">
 
+      <!-- Odontograma: vista previa liviana (solo puntos de color, sin
+           interacción) que enlaza a la página completa (ver
+           pages/patients/odontogram.html) — ahí sí se puede seleccionar
+           cada diente, ver su historial y agregar una intervención. -->
+      <a href="{% url 'patient_odontogram' patient_id %}" class="block rounded-xl border border-black/5 bg-white p-5 transition hover:bg-prodent-hover/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-prodent-navy">Odontograma</h2>
+            <p class="text-sm text-prodent-gray">
+              {% if teeth_with_notes %}{{ teeth_with_notes }} pieza{{ teeth_with_notes|pluralize }} con antecedentes{% else %}Sin novedades registradas{% endif %}
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-sm font-medium text-prodent-blue">
+            Ver odontograma
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </span>
+        </div>
+        <div class="mt-4 flex flex-col items-center gap-1.5">
+          <div class="flex gap-[3px]">
+            {% for tooth in teeth_preview_upper %}
+              <span class="h-2.5 w-2.5 rounded-full {% if tooth.status == 'healthy' %}bg-emerald-500{% elif tooth.status == 'caries' %}bg-prodent-gold{% elif tooth.status == 'treated' %}bg-prodent-blue{% else %}border border-dashed border-prodent-red/70{% endif %} {% if forloop.counter == 8 %}mr-2{% endif %}"></span>
+            {% endfor %}
+          </div>
+          <div class="flex gap-[3px]">
+            {% for tooth in teeth_preview_lower %}
+              <span class="h-2.5 w-2.5 rounded-full {% if tooth.status == 'healthy' %}bg-emerald-500{% elif tooth.status == 'caries' %}bg-prodent-gold{% elif tooth.status == 'treated' %}bg-prodent-blue{% else %}border border-dashed border-prodent-red/70{% endif %} {% if forloop.counter == 8 %}mr-2{% endif %}"></span>
+            {% endfor %}
+          </div>
+        </div>
+      </a>
+
       <!-- Consultas previas: de solo lectura acá — abrir una consulta
            nueva es una acción del módulo de Consultas, no del expediente. -->
       <div class="rounded-xl border border-black/5 bg-white">

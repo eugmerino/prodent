@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateformat import format as date_format
-from django.utils.http import urlencode
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -22,6 +22,7 @@ from .forms import (
     PatientForm,
     ScheduleForm,
     ServiceForm,
+    ToothRecordForm,
 )
 
 
@@ -488,6 +489,15 @@ def patient_record(request, pk):
         reverse=True,
     )
 
+    teeth_with_notes = sum(
+        1 for tooth in _patient_teeth.get(pk, {}).values() if tooth['status'] != 'healthy'
+    )
+    # Vista previa liviana del odontograma (solo número + estado, sin
+    # instanciar los 32 ToothRecordForm — esos solo hacen falta en la
+    # página interactiva completa, ver patient_odontogram).
+    teeth_preview_upper = [{'number': n, 'status': _tooth_state(pk, n)['status']} for n in FDI_UPPER_ROW]
+    teeth_preview_lower = [{'number': n, 'status': _tooth_state(pk, n)['status']} for n in FDI_LOWER_ROW]
+
     return render(request, 'pages/patients/record.html', {
         'patient': patient,
         'patient_id': pk,
@@ -495,6 +505,9 @@ def patient_record(request, pk):
         'consultations': consultations,
         'conditions': _patient_conditions.get(pk, []),
         'condition_form': PatientConditionForm(),
+        'teeth_with_notes': teeth_with_notes,
+        'teeth_preview_upper': teeth_preview_upper,
+        'teeth_preview_lower': teeth_preview_lower,
     })
 
 
@@ -508,6 +521,178 @@ def patient_add_condition(request, pk):
         _record_condition(pk, form.cleaned_data['description'])
         messages.success(request, 'Antecedente registrado correctamente.')
     return redirect('patient_record', pk=pk)
+
+
+# --- Odontograma ------------------------------------------------------------
+#
+# Mismo criterio que el resto: solo pantallas por ahora, sin modelo (datos
+# en memoria del proceso, ver TODO backend arriba). Vive dentro del
+# expediente del paciente (ver patient_record más arriba), no de una
+# consulta puntual: la pieza y su historial son del paciente, y se pueden
+# actualizar en cualquier momento, no solo mientras hay una consulta
+# abierta (a diferencia de los servicios de una consulta).
+#
+# Numeración FDI/ISO 3950 (dos dígitos: cuadrante 1-4 + posición 1-8
+# dentro del cuadrante) — el estándar odontológico internacional, no la
+# numeración universal 1-32 usada en EE. UU. Por ahora solo dentición
+# permanente (32 piezas); la temporal usa números 51-85 aparte y queda
+# fuera de este alcance.
+#
+# Se pidió "limpio/intervenido/extraído", pero para que el consultorio
+# pueda distinguir "ya se revisó y no hay nada pendiente" de "se detectó
+# algo pero todavía no se trató", se agregó un cuarto estado intermedio
+# ("Con caries / observación") — ver TOOTH_STATUS_CHOICES en core/forms.py
+# para el detalle completo de los 4 estados y por qué.
+FDI_UPPER_ROW = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
+FDI_LOWER_ROW = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
+FDI_TEETH = set(FDI_UPPER_ROW + FDI_LOWER_ROW)
+
+TOOTH_TYPE_LABELS = {
+    1: 'Incisivo central',
+    2: 'Incisivo lateral',
+    3: 'Canino',
+    4: 'Primer premolar',
+    5: 'Segundo premolar',
+    6: 'Primer molar',
+    7: 'Segundo molar',
+    8: 'Tercer molar',
+}
+TOOTH_QUADRANT_LABELS = {
+    1: 'superior derecho',
+    2: 'superior izquierdo',
+    3: 'inferior izquierdo',
+    4: 'inferior derecho',
+}
+
+# patient_id -> {tooth_number: {'status': 'healthy', 'history': [...]}}.
+# Un diente sin entrada acá todavía se considera "Sano" (ver _tooth_state)
+# — no hace falta precargar los 32 por paciente de antemano.
+_patient_teeth = {}
+
+
+def _tooth_label(tooth_number):
+    """Nombre clínico de una pieza a partir de su número FDI: el primer
+    dígito es el cuadrante, el segundo el tipo de diente dentro de ese
+    cuadrante."""
+    quadrant, position = divmod(tooth_number, 10)
+    tooth_type = TOOTH_TYPE_LABELS.get(position, 'Diente')
+    quadrant_label = TOOTH_QUADRANT_LABELS.get(quadrant, '')
+    return f'{tooth_type} {quadrant_label}'.strip()
+
+
+def _tooth_state(patient_id, tooth_number):
+    return _patient_teeth.get(patient_id, {}).get(tooth_number, {'status': 'healthy', 'history': []})
+
+
+def _build_tooth(patient_id, tooth_number):
+    """Arma el dict de contexto de UN diente (estado, historial más
+    reciente primero, y su propio ToothRecordForm) — lo usan tanto
+    patient_odontogram (la página dedicada) como consultation_detail (el
+    mismo odontograma embebido arriba de la consulta, ver más abajo), así
+    que vive acá en vez de duplicarse en cada vista."""
+    state = _tooth_state(patient_id, tooth_number)
+    return {
+        'number': tooth_number,
+        'status': state['status'],
+        'label': _tooth_label(tooth_number),
+        'history': list(reversed(state['history'])),  # más reciente primero
+        # `auto_id` distinto por diente: hay 32 instancias de este form en
+        # la misma página (ver ToothRecordForm en core/forms.py) y sin
+        # esto los <label for="..."> e ids de los 32 campos
+        # "status"/"note" chocarían entre sí.
+        'form': ToothRecordForm(auto_id=f'id_tooth_{tooth_number}_%s'),
+    }
+
+
+def _selected_tooth_from_request(request):
+    raw = request.GET.get('tooth', '')
+    return int(raw) if raw.isdigit() and int(raw) in FDI_TEETH else None
+
+
+def _consultation_tooth_records(patient_id, consultation_id):
+    """Intervenciones dentales registradas puntualmente durante ESTA
+    consulta (ver `consultation_id` en el historial de cada diente,
+    patient_tooth_add_record) — no todo el historial dental del
+    paciente, que puede venir de otras consultas o del odontograma
+    directo (ver consultation_detail/consultation_report)."""
+    records = [
+        {'tooth_number': tooth_number, 'tooth_label': _tooth_label(tooth_number), **entry}
+        for tooth_number, tooth in _patient_teeth.get(patient_id, {}).items()
+        for entry in tooth['history']
+        if entry.get('consultation_id') == consultation_id
+    ]
+    records.sort(key=lambda record: record['date'])
+    return records
+
+
+@login_required
+def patient_odontogram(request, pk):
+    if pk not in _patients:
+        raise Http404('Paciente no encontrado.')
+    patient = _patients[pk]
+
+    return render(request, 'pages/patients/odontogram.html', {
+        'patient': patient,
+        'patient_id': pk,
+        'patient_name': _patient_name(pk),
+        'upper_teeth': [_build_tooth(pk, n) for n in FDI_UPPER_ROW],
+        'lower_teeth': [_build_tooth(pk, n) for n in FDI_LOWER_ROW],
+        'selected_tooth': _selected_tooth_from_request(request),
+        # A dónde vuelve el form "agregar intervención" de cada diente
+        # (ver pages/patients/_tooth_panel.html) tras guardar — acá, a
+        # esta misma página. consultation_detail pasa la suya en vez de
+        # esta (ver más abajo) para volver a la consulta, no acá.
+        'teeth_return_url': reverse('patient_odontogram', kwargs={'pk': pk}),
+    })
+
+
+@require_POST
+@login_required
+def patient_tooth_add_record(request, pk, tooth_number):
+    if pk not in _patients:
+        raise Http404('Paciente no encontrado.')
+    if tooth_number not in FDI_TEETH:
+        raise Http404('Diente no válido.')
+
+    # Si el diente se seleccionó desde dentro de una consulta (ver
+    # consultation_id oculto en _tooth_panel.html), la intervención queda
+    # relacionada a esa consulta — se valida que la consulta exista Y sea
+    # de este mismo paciente, no un id cualquiera mandado a mano.
+    consultation_id_raw = request.POST.get('consultation_id', '')
+    consultation_id = None
+    if consultation_id_raw.isdigit():
+        candidate = _consultations.get(int(consultation_id_raw))
+        if candidate and candidate['patient_id'] == pk:
+            consultation_id = int(consultation_id_raw)
+
+    form = ToothRecordForm(request.POST, auto_id=f'id_tooth_{tooth_number}_%s')
+    if form.is_valid():
+        tooth = _patient_teeth.setdefault(pk, {}).setdefault(tooth_number, {'status': 'healthy', 'history': []})
+        tooth['status'] = form.cleaned_data['status']
+        tooth['history'].append({
+            'date': timezone.now(),
+            'status': form.cleaned_data['status'],
+            'note': form.cleaned_data['note'],
+            'recorded_by': request.user.get_full_name() or request.user.username,
+            # None si se registró desde el odontograma directo, sin una
+            # consulta abierta de por medio.
+            'consultation_id': consultation_id,
+        })
+        messages.success(request, f'Diente {tooth_number} actualizado correctamente.')
+    else:
+        messages.error(request, 'No se pudo registrar la intervención. Revisa los datos.')
+
+    # `next` viaja como campo oculto en el form de cada diente (ver
+    # _tooth_panel.html): permite reutilizar esta misma vista tanto desde
+    # el odontograma dedicado como desde dentro de una consulta, volviendo
+    # cada vez a donde corresponde con el diente ya seleccionado.
+    # `url_has_allowed_host_and_scheme` porque es un valor que llega en el
+    # POST del cliente — sin validar, alguien podría mandar un `next`
+    # apuntando a otro sitio (open redirect).
+    return_url = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(return_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return_url = reverse('patient_odontogram', kwargs={'pk': pk})
+    return redirect(f"{return_url}?{urlencode({'tooth': tooth_number})}")
 
 
 # --- Citas --------------------------------------------------------------
@@ -950,11 +1135,17 @@ def consultation_create(request):
 @login_required
 def consultation_detail(request, pk):
     consultation = _consultation_or_404(pk)
-    patient = _patients.get(consultation['patient_id'])
+    patient_id = consultation['patient_id']
+    patient = _patients.get(patient_id)
 
-    previous_count = sum(
-        1 for other_id, other in _consultations.items()
-        if other['patient_id'] == consultation['patient_id'] and other_id != pk
+    previous_consultations = sorted(
+        (
+            {'id': other_id, **other, 'patient_name': _patient_name(patient_id)}
+            for other_id, other in _consultations.items()
+            if other['patient_id'] == patient_id and other_id != pk
+        ),
+        key=lambda other: other['started_at'],
+        reverse=True,
     )
 
     progress_form = ConsultationProgressForm(initial={
@@ -969,17 +1160,37 @@ def consultation_detail(request, pk):
         'consultation': consultation,
         'consultation_id': pk,
         'patient': patient,
-        'patient_name': _patient_name(consultation['patient_id']),
+        'patient_id': patient_id,
+        'patient_name': _patient_name(patient_id),
         # None si se abrió eligiendo el paciente directamente (sin cita) —
         # ver appointment_id en consultation_create.
         'related_appointment': _appointments.get(consultation.get('appointment_id')),
-        'previous_count': previous_count,
-        'conditions': _patient_conditions.get(consultation['patient_id'], []),
+        # Consultas anteriores de este paciente (más reciente primero) —
+        # se muestran abajo del todo (ver detail.html) para que quede
+        # claro que el odontograma/intervenciones de arriba pertenecen a
+        # ESTA consulta puntual, una más dentro de una secuencia en el
+        # tiempo, no un historial dental suelto.
+        'previous_consultations': previous_consultations,
+        'previous_count': len(previous_consultations),
+        'conditions': _patient_conditions.get(patient_id, []),
         'progress_form': progress_form,
         'service_form': service_form,
         'condition_form': condition_form,
         'is_open': consultation['status'] == 'in_progress',
         'services_total': sum(service['price'] for service in consultation['services']),
+        # Mismo odontograma que la página dedicada (ver patient_odontogram
+        # / _build_tooth), embebido acá para tenerlo a mano mientras se
+        # atiende — a pedido del usuario. Acá el diente seleccionado abre
+        # una modal (ver <dialog id="tooth-modal"> en el template) en vez
+        # del panel lateral que usa la página dedicada.
+        'upper_teeth': [_build_tooth(patient_id, n) for n in FDI_UPPER_ROW],
+        'lower_teeth': [_build_tooth(patient_id, n) for n in FDI_LOWER_ROW],
+        'selected_tooth': _selected_tooth_from_request(request),
+        'teeth_return_url': reverse('consultation_detail', kwargs={'pk': pk}),
+        # Intervenciones dentales registradas puntualmente en ESTA
+        # consulta (ver consultation_id en patient_tooth_add_record) —
+        # se muestran como una lista aparte, igual que "Servicios".
+        'tooth_records': _consultation_tooth_records(patient_id, pk),
     })
 
 
@@ -1074,11 +1285,13 @@ def consultation_report(request, pk):
     "Imprimir" del navegador (Guardar como PDF)— pero la URL y la
     plantilla ya quedan listas para un export real más adelante."""
     consultation = _consultation_or_404(pk)
+    patient_id = consultation['patient_id']
     return render(request, 'pages/consultations/report.html', {
         'consultation': consultation,
         'consultation_id': pk,
-        'patient': _patients.get(consultation['patient_id']),
-        'patient_name': _patient_name(consultation['patient_id']),
-        'conditions': _patient_conditions.get(consultation['patient_id'], []),
+        'patient': _patients.get(patient_id),
+        'patient_name': _patient_name(patient_id),
+        'conditions': _patient_conditions.get(patient_id, []),
         'services_total': sum(service['price'] for service in consultation['services']),
+        'tooth_records': _consultation_tooth_records(patient_id, pk),
     })

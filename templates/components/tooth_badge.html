@@ -1,0 +1,13 @@
+{% comment %}
+Componente: tooth_badge.html (píldora de estado de un diente)
+
+Mismo patrón que components/badge.html (citas/consultas/servicios), pero
+con el vocabulario propio del odontograma — ver TOOTH_STATUS_CHOICES en
+core/forms.py.
+
+Uso:
+  {% include "components/tooth_badge.html" with status="healthy" %}
+
+Estados soportados: healthy, caries, treated, missing.
+{% endcomment %}
+<span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold {% if status == 'healthy' %}bg-prodent-secondary-light text-emerald-900{% elif status == 'caries' %}bg-prodent-gold/15 text-prodent-gold{% elif status == 'treated' %}bg-prodent-hover text-prodent-blue{% elif status == 'missing' %}bg-prodent-red/10 text-prodent-red{% else %}bg-prodent-background text-prodent-gray{% endif %}">{% if status == 'healthy' %}Sano{% elif status == 'caries' %}Con caries{% elif status == 'treated' %}Tratado{% elif status == 'missing' %}Ausente{% else %}{{ status }}{% endif %}</span>

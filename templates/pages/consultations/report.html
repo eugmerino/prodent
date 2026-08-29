@@ -120,6 +120,17 @@
         {% endif %}
       </div>
 
+      {% if tooth_records %}
+        <div class="mb-6">
+          <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Intervenciones dentales</p>
+          <ul class="list-inside list-disc space-y-0.5 text-sm text-prodent-navy">
+            {% for record in tooth_records %}
+              <li>Diente {{ record.tooth_number }} ({{ record.tooth_label }}) — {{ record.note }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
       <div class="mb-6">
         <p class="mb-1.5 text-xs uppercase tracking-wide text-prodent-gray">Diagnóstico</p>
         <p class="whitespace-pre-line text-sm text-prodent-navy">{{ consultation.diagnosis|default:"Sin diagnóstico registrado." }}</p>

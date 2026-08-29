@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Odontograma · {{ patient_name }} · ProDent{% endblock %}
+
+{% block content %}
+  <!--
+    Odontograma del paciente: 32 piezas (dentición permanente, numeración
+    FDI — ver core/views.py) agrupadas en arcada superior/inferior, cada
+    una con su propio panel de historial + form "agregar intervención"
+    (ver _tooth_panel.html), pre-renderizados los 32 de una pero ocultos
+    salvo el seleccionado. Elegir un diente es 100% del lado del cliente
+    (selectTooth() más abajo, sin recargar la página) — el único viaje al
+    servidor real es al guardar una intervención nueva, que redirige de
+    vuelta acá con ?tooth=<n> para reabrir el mismo panel ya actualizado.
+  -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex items-center gap-3">
+      <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-prodent-navy text-sm font-semibold text-white">
+        {{ patient.first_name|slice:":1" }}{{ patient.last_name|slice:":1" }}
+      </span>
+      <div>
+        <h1 class="text-xl font-extrabold text-prodent-navy sm:text-2xl">Odontograma · {{ patient_name }}</h1>
+        <p class="mt-0.5 text-sm text-prodent-gray">Selecciona un diente para ver su historial y registrar una intervención.</p>
+      </div>
+    </div>
+    <a href="{% url 'patient_record' patient_id %}" class="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-prodent-blue hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue rounded">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+      Volver al expediente
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <div class="rounded-xl border border-black/5 bg-white p-6 xl:col-span-2">
+      <!-- Leyenda -->
+      <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-prodent-gray">
+        <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Sano</span>
+        <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-prodent-gold"></span> Con caries / observación</span>
+        <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-prodent-blue"></span> Tratado</span>
+        <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full border border-dashed border-prodent-red/70"></span> Ausente / extraído</span>
+      </div>
+
+      <p class="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-prodent-gray">Arcada superior</p>
+      <div class="flex items-center justify-center gap-0.5 overflow-x-auto pb-2">
+        {% for tooth in upper_teeth %}
+          {% include "pages/patients/_tooth_button.html" with tooth=tooth %}
+          {% if forloop.counter == 8 %}<div class="mx-2 h-10 w-px shrink-0 bg-black/10"></div>{% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="my-3 border-t border-dashed border-black/10"></div>
+
+      <p class="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-prodent-gray">Arcada inferior</p>
+      <div class="flex items-center justify-center gap-0.5 overflow-x-auto pt-2">
+        {% for tooth in lower_teeth %}
+          {% include "pages/patients/_tooth_button.html" with tooth=tooth %}
+          {% if forloop.counter == 8 %}<div class="mx-2 h-10 w-px shrink-0 bg-black/10"></div>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="rounded-xl border border-black/5 bg-white p-5">
+      <div id="tooth-panel-placeholder" class="{% if selected_tooth %}hidden{% endif %} flex flex-col items-center gap-2 py-10 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="h-8 w-8 text-prodent-gray"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+        <p class="text-sm font-medium text-prodent-navy">Ningún diente seleccionado</p>
+        <p class="max-w-[16rem] text-xs text-prodent-gray">Haz clic en un diente del odontograma para ver su historial.</p>
+      </div>
+
+      {% for tooth in upper_teeth %}{% include "pages/patients/_tooth_panel.html" with tooth=tooth %}{% endfor %}
+      {% for tooth in lower_teeth %}{% include "pages/patients/_tooth_panel.html" with tooth=tooth %}{% endfor %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Selección de diente 100% del lado del cliente: no hay fetch ni
+  // recarga, solo mostrar/ocultar paneles ya renderizados por el
+  // servidor (ver _tooth_panel.html) y marcar el botón activo — mismo
+  // criterio que toggleAreaPermissions/toggleConfigMenu en base.html.
+  function selectTooth(number) {
+    document.getElementById('tooth-panel-placeholder').classList.add('hidden');
+    document.querySelectorAll('.tooth-panel').forEach(function (panel) {
+      panel.classList.toggle('hidden', panel.id !== 'tooth-panel-' + number);
+    });
+    document.querySelectorAll('.tooth-button').forEach(function (button) {
+      button.classList.toggle('border-prodent-blue', button.id === 'tooth-btn-' + number);
+      button.classList.toggle('bg-prodent-hover', button.id === 'tooth-btn-' + number);
+    });
+  }
+
+  {% if selected_tooth %}selectTooth({{ selected_tooth }});{% endif %}
+</script>
+{% endblock %}

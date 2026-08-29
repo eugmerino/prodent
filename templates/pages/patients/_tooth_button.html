@@ -1,0 +1,39 @@
+{% comment %}
+Parcial: _tooth_button.html (odontograma)
+
+Un diente clicable del odontograma: mismo ícono de diente ya usado en el
+sitio público (pages/public/home.html, sección servicios/hero) pero
+coloreado según el estado actual de la pieza — no es un ícono decorativo
+acá, es el indicador de estado.
+
+  - Sano / Con caries / Tratado: ícono relleno (fill) en el color de ese
+    estado (misma paleta que components/tooth_badge.html).
+  - Ausente / extraído: ícono en contorno punteado (no relleno), para que
+    se lea como "la pieza no está" en vez de "hay un diente rojo".
+
+El click no dispara un POST ni recarga la página: solo llama a
+selectTooth(numero) (ver el <script> de pages/patients/odontogram.html),
+que muestra/oculta paneles ya renderizados en el servidor — mismo criterio
+que toggleAreaPermissions/toggleConfigMenu en base.html.
+
+Uso: {% include "pages/patients/_tooth_button.html" with tooth=tooth %}
+(`tooth` es un dict con number/status, armado en patient_odontogram)
+{% endcomment %}
+<button
+  type="button"
+  id="tooth-btn-{{ tooth.number }}"
+  onclick="selectTooth({{ tooth.number }})"
+  class="tooth-button flex shrink-0 flex-col items-center gap-1 rounded-lg border-2 border-transparent p-1.5 transition hover:bg-prodent-background focus:outline-none focus-visible:ring-2 focus-visible:ring-prodent-blue"
+  aria-label="Diente {{ tooth.number }} — {{ tooth.label }}"
+>
+  {% if tooth.status == 'missing' %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 2" class="h-7 w-7 text-prodent-red/70">
+      <path d="M12 3c-2.2 0-3.6 1.1-4.7 1.1-1.4 0-2.3-.9-3.3-.4-1.2.6-1 2.3-.7 3.9.4 2 1.1 4.3 1.7 6.6.5 1.9.9 4.2 2.3 4.7.9.3 1.4-.7 1.8-2.1.4-1.3.6-2.9 1.7-2.9h.4c1.1 0 1.3 1.6 1.7 2.9.4 1.4.9 2.4 1.8 2.1 1.4-.5 1.8-2.8 2.3-4.7.6-2.3 1.3-4.6 1.7-6.6.3-1.6.5-3.3-.7-3.9-1-.5-1.9.4-3.3.4C15.6 4.1 14.2 3 12 3Z" />
+    </svg>
+  {% else %}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="h-7 w-7 {% if tooth.status == 'healthy' %}text-emerald-500{% elif tooth.status == 'caries' %}text-prodent-gold{% elif tooth.status == 'treated' %}text-prodent-blue{% endif %}">
+      <path d="M12 3c-2.2 0-3.6 1.1-4.7 1.1-1.4 0-2.3-.9-3.3-.4-1.2.6-1 2.3-.7 3.9.4 2 1.1 4.3 1.7 6.6.5 1.9.9 4.2 2.3 4.7.9.3 1.4-.7 1.8-2.1.4-1.3.6-2.9 1.7-2.9h.4c1.1 0 1.3 1.6 1.7 2.9.4 1.4.9 2.4 1.8 2.1 1.4-.5 1.8-2.8 2.3-4.7.6-2.3 1.3-4.6 1.7-6.6.3-1.6.5-3.3-.7-3.9-1-.5-1.9.4-3.3.4C15.6 4.1 14.2 3 12 3Z" />
+    </svg>
+  {% endif %}
+  <span class="text-[11px] font-semibold text-prodent-navy">{{ tooth.number }}</span>
+</button>
